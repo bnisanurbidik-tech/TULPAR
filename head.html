@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08111f">
+<title>TEKNOFEST 2026 Savaşan İHA — Veri Aktarımlı Tam Birleşik Atölye</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--bar:#0c1728;--line:#2b3d59;--text:#e8eef8;--muted:#9eb0c8;--blue:#1769aa;--cyan:#38bdf8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+#app-shell{height:100%;display:flex;flex-direction:column;min-height:0}
+#switchbar{flex:0 0 auto;min-height:58px;display:flex;align-items:center;gap:9px;padding:8px 14px;background:var(--bar);border-bottom:1px solid var(--line);position:relative;z-index:5}
+#brand{font-size:13px;letter-spacing:.3px;font-weight:700;margin-right:auto;white-space:nowrap}
+.tab-button{border:1px solid #3a506f;background:#15243a;color:#dce8f8;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer;min-height:40px;white-space:nowrap}
+.tab-button:hover{border-color:#6b8bb5}.tab-button.active{background:var(--blue);border-color:var(--cyan);color:white;box-shadow:0 0 0 1px #38bdf833 inset}
+#sync-status{flex:0 0 auto;min-height:26px;padding:5px 12px;background:#0a1928;border-bottom:1px solid #1d3850;color:#9fc9e6;font-size:11px;line-height:1.35;text-align:center}
+#workspace{flex:1 1 auto;min-height:0;width:100%;position:relative;background:#070b12}#workspace iframe{display:none;width:100%;height:100%;border:0;background:#070b12}#workspace iframe.active{display:block}
+#module-note{flex:0 0 auto;padding:5px 12px;background:#0a1423;border-top:1px solid #1d2d43;color:var(--muted);font-size:11px;line-height:1.35;text-align:center}
+#diag{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7f1d1d;color:#fff;font:12px/1.4 Arial;padding:10px 12px;border-radius:8px;white-space:pre-wrap;box-shadow:0 8px 24px #0008}
+@media(max-width:760px){#switchbar{min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:6px 6px;padding-top:max(6px,env(safe-area-inset-top))}#brand{display:none}.tab-button{min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:10px;padding:6px 2px;min-height:44px;border-radius:7px}#sync-status{font-size:10px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#module-note{display:none}}
+@media(max-width:360px){.tab-button{font-size:10px;padding:7px 2px}}
+
+#report-overlay{position:fixed;inset:0;z-index:200;background:#cbd5e1;overflow:auto;padding:12px}
+#report-overlay[hidden]{display:none}
+.rpt-bar{display:flex;gap:8px;margin:0 auto 10px;max-width:297mm}
+.rpt-bar button{border:1px solid #3a506f;background:#1769aa;color:#fff;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+.rpt-page{width:297mm;height:194mm;margin:0 auto;background:#fff;color:#0f172a;padding:6mm;font:8.5px/1.3 Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:12mm 92mm 1fr;gap:3mm;overflow:hidden;box-shadow:0 4px 18px #0005}
+.rpt-page h1{font-size:13px;margin:0}.rpt-page h2{font-size:9.5px;margin:0 0 2mm;border-bottom:1px solid #94a3b8;padding-bottom:1mm}
+.rpt-head{grid-column:1/3;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:1.5mm}
+.rpt-box{border:1px solid #94a3b8;border-radius:2px;padding:2mm;overflow:hidden;min-height:0}
+.rpt-box svg{width:100%;height:calc(100% - 5mm)}.rpt-box img{width:100%;height:calc(100% - 5mm);object-fit:contain;background:#070b12}
+.rpt-box table{border-collapse:collapse;width:100%;font-size:7.5px}.rpt-box th,.rpt-box td{border:1px solid #cbd5e1;padding:.6mm 1.2mm;text-align:left}.rpt-box th{background:#e2e8f0}
+.rpt-box td.n,.rpt-box th.n{text-align:right}.rpt-sub td{color:#475569;font-style:italic}
+.rpt-warn{color:#b91c1c;font-weight:700;margin-top:1.5mm}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  :root{color-scheme:light}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  #app-shell,#diag{display:none!important}
+  #report-overlay{position:static;padding:0;background:#fff;overflow:visible}
+  .rpt-bar{display:none}
+  .rpt-page{width:100%;height:194mm;margin:0;padding:0;box-shadow:none;break-inside:avoid}
+  .rpt-box img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app-shell">
+  <div id="switchbar" role="tablist" aria-label="İHA atölyeleri">
+    <strong id="brand">TEKNOFEST 2026 · TAM BİRLEŞİK İHA ATÖLYESİ · GEOMETRİ DÜZELTİLMİŞ</strong>
+    <button id="btn-v2" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="frame-v2" onclick="showApp('v2')">1. Tasarım, Hesap &amp; Rüzgâr</button>
+    <button id="btn-gemini" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="frame-gemini" onclick="showApp('gemini')">2. Montaj, Cıvata &amp; Kütle</button>
+    <button id="btn-render" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="frame-render" onclick="showApp('render')">3. 3B Stüdyo Render</button>
+    <button id="btn-report-shell" class="tab-button" type="button" onclick="IHA_CORE.openReport()">KTR Raporu</button>
+  </div>
+  <div id="sync-status" aria-live="polite">Aktarım köprüsü hazırlanıyor: 3B Tasarım/KTR → Birleşik 3B Atölye + Yapısal Render</div>
+  <main id="workspace">
+    <iframe id="frame-v2" class="active" title="3B Tasarım, Dayanım, KTR ve İHA Yazılım Atölyesi"></iframe>
+    <iframe id="frame-gemini" title="Birleşik 3B Yapısal Atölye, Cıvatalama, Kütle ve Görev Bilgisayarı"></iframe>
+    <iframe id="frame-render" title="Yapısal Yerleşim, Cıvatalama ve Stüdyo Render"></iframe>
+  </main>
+  <div id="module-note">Tasarım verisi ortak köprüyle aktarılır. Serenler kanat profilinin içinde kalır; cıvatalar boru ekseninden kaçırılır ve pervane diski için en az 60 mm eksen boşluğu hedeflenir.</div>
+</div>
+<div id="report-overlay" hidden>
+  <div class="rpt-bar"><button type="button" onclick="window.print()">Yazdır / PDF olarak kaydet</button><button type="button" onclick="IHA_CORE.closeReport()" style="background:#334155">Kapat</button></div>
+  <div class="rpt-page" id="rpt-page"></div>
+</div>
+<script>window.IHA_FIX_PHOTO="";</script>
