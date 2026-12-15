@@ -1714,43 +1714,39 @@ function rebuildUAV() {
   const tailGroup = new THREE.Group();
   uavRoot.add(tailGroup);
 
+  const renderBoomLayout = (P_obj) => window.parent.IHA_CORE.boomLayout(Object.assign({}, P_obj, {
+    wt: (P_obj.wt === 'rect') ? 'rect' : 'trap',          // render kanadı doğrusal loft: aynı planform kullanılır
+    ct: ctMm, sw: swDeg, xw: xwMm, ch: (Number.isFinite(+state.manCh) && +state.manCh > 0) ? +state.manCh : Math.max(75, crMm * 0.42),
+    boomD: (Number.isFinite(+state.manBoomD) && +state.manBoomD > 0) ? +state.manBoomD : (+P_obj.boomD || 16),
+    boomX0: (Number.isFinite(+state.manBoomX0) && +state.manBoomX0 > 0) ? +state.manBoomX0 : undefined,
+    boomX1: (Number.isFinite(+state.manBoomX1) && +state.manBoomX1 > 0) ? +state.manBoomX1 : undefined,
+    boomY: (Number.isFinite(+state.manBoomY) && +state.manBoomY > 0) ? +state.manBoomY : undefined
+  }));
   function calcPropPosition(P_obj) {
     const fu = P_obj.fu || P_obj.fus || 'pusher';
-    const propR = 115;
-    const boomD = Math.max(10, (+P_obj.sd || 16) * 0.65);
-    const boomR = boomD / 2;
     let propX = (+P_obj.L || 1050) - 60 + 22, propY = 0, propZ = 0;
     if (fu === 'wing' || fu === 'bwb') propX = (+P_obj.L || 1050) * 0.86;
-    const minBoomY = propR + boomR + 25;
-    const boomY = fu === 'twin' ? Math.max(minBoomY, (+P_obj.b || 1650) * 0.15) : 0;
-    return { propX, propY, propZ, propR, boomY, minBoomY };
+    const bl = renderBoomLayout(P_obj);
+    return { propX, propY, propZ, propR: bl.has ? bl.propR : 115, boomY: bl.has ? bl.y : 0, minBoomY: bl.has ? bl.minY : 0 };
   }
   function drawBoom(ctx3dHelpers, P_obj, propR) {
     const { addBox } = ctx3dHelpers;
     const fu = P_obj.fu || P_obj.fus || 'pusher';
-    const boomD = Number.isFinite(+state.manBoomD) && +state.manBoomD > 0 ? +state.manBoomD : Math.max(10, (+P_obj.sd || 16) * 0.65);
-    const boomR = boomD / 2;
-    const minBoomY = propR + boomR + 25;
-    let boomY = fu === 'twin'
-      ? (Number.isFinite(+state.manBoomY) && +state.manBoomY > 0 ? +state.manBoomY : Math.max(minBoomY, (+P_obj.b || 1650) * 0.15))
-      : 0;
-    const halfBmm = Math.max(100, (+P_obj.b || 1650) / 2);
-    const eta = Math.min(0.95, Math.abs(boomY) / halfBmm);
-    const localChord = (+P_obj.cr || 260) + ((+P_obj.ct || 145) - (+P_obj.cr || 260)) * eta;
-    const localLeX = (+P_obj.xw || 210) + Math.abs(boomY) * Math.tan((+P_obj.sw || 0) * Math.PI / 180);
-    const autoBoomX0 = localLeX + localChord * 0.35; // Daima kanat profili içinden başlar, dışarı taşmaz
-    const boomX0 = Number.isFinite(+state.manBoomX0) && +state.manBoomX0 > 0 ? +state.manBoomX0 : autoBoomX0;
-    const boomX1 = Number.isFinite(+state.manBoomX1) && +state.manBoomX1 > 0 ? +state.manBoomX1 : ((+P_obj.L || 1050) - 60);
-    const boomZ = (wingY * 1000) - 4 + (eta * 32); // Kanat dihedral + dikey eksenine tam temas
-    if (fu === 'pusher' || fu === 'pod') {
-      addBox(boomX0, boomX1, -boomR, boomR, boomZ - boomR, boomZ + boomR, '#64748b', '#94a3b8', 0.95);
-    } else if (fu === 'twin') {
-      addBox(boomX0, boomX1, -boomY - boomR, -boomY + boomR, boomZ - boomR, boomZ + boomR, '#64748b', '#94a3b8', 0.95);
-      addBox(boomX0, boomX1, boomY - boomR, boomY + boomR, boomZ - boomR, boomZ + boomR, '#64748b', '#94a3b8', 0.95);
-      addBox(boomX0 - 4, boomX0 + 4, -boomY - boomR * 1.3, -boomY + boomR * 1.3, boomZ - boomR * 1.3, boomZ + boomR * 1.3, '#475569', '#94a3b8', 0.9);
-      addBox(boomX0 - 4, boomX0 + 4, boomY - boomR * 1.3, boomY + boomR * 1.3, boomZ - boomR * 1.3, boomZ + boomR * 1.3, '#475569', '#94a3b8', 0.9);
+    const bl = renderBoomLayout(P_obj);
+    if (!bl.has) return { boomX0: 0, boomX1: 0, boomD: 16, boomY: 0, tailX0: 0 };
+    const boomR = bl.boomD / 2;
+    const eta = bl.station.eta;
+    const boomZ = (wingY * 1000) - 4 + (eta * 32); // kanat dihedral + dikey eksenine tam temas
+    if (!bl.twin) {
+      addBox(bl.x0, bl.x1, -boomR, boomR, boomZ - boomR, boomZ + boomR, '#64748b', '#94a3b8', 0.95);
+    } else {
+      [-1, 1].forEach(sg => {
+        const yy = sg * bl.y;
+        addBox(bl.x0, bl.x1, yy - boomR, yy + boomR, boomZ - boomR, boomZ + boomR, '#64748b', '#94a3b8', 0.95);
+        addBox(bl.x0 - 4, bl.x0 + 4, yy - boomR * 1.3, yy + boomR * 1.3, boomZ - boomR * 1.3, boomZ + boomR * 1.3, '#475569', '#94a3b8', 0.9);
+      });
     }
-    return { boomX0, boomX1, boomD, boomY };
+    return { boomX0: bl.x0, boomX1: bl.x1, boomD: bl.boomD, boomY: bl.y, tailX0: bl.tailX0 };
   }
 
   const boomMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.65 });
@@ -1778,9 +1774,9 @@ function rebuildUAV() {
   if (fuCode === 'pusher' || fuCode === 'pod') boomOffsetsZ = [0];
   else if (fuCode === 'twin') boomOffsetsZ = [-twinOffsetM, twinOffsetM];
 
-  // Kuyruk Stabilizörleri (Conv: X = P.L - 115; Pusher/Twin: X = boomX1 - 40; Wing/BWB: YOK)
-  const tailX = (fuCode === 'conv' || fuCode === 'cyl') ? xM(LMm - 115) : (boomEndX - 0.04);
   const hChord = (Number.isFinite(+state.manCh) && +state.manCh > 0) ? (+state.manCh / 1000) : Math.max(0.075, cRoot * 0.42);
+  // Kuyruk Stabilizörleri (Conv: X = P.L - 115; Pusher/Twin: X = boomX1 - 40; Wing/BWB: YOK)
+  const tailX = (fuCode === 'conv' || fuCode === 'cyl') ? xM(LMm - 115) : (xM(boomResR.tailX0) + hChord / 2); // stabilizör arka kenarı bum ucuna oturur
   const rawHSpan = (Number.isFinite(+state.manBh) && +state.manBh > 0) ? (+state.manBh / 1000) : Math.max(0.24, b * 0.30);
   const hSpan = (fuCode === 'twin') ? Math.max(rawHSpan, twinOffsetM * 2 + 0.02) : rawHSpan;
   const vHeight = (Number.isFinite(+state.manBv) && +state.manBv > 0) ? (+state.manBv / 1000) : Math.max(0.11, b * 0.12);

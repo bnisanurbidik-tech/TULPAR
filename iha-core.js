@@ -901,6 +901,53 @@ function createFlightSim(P,calcRes,comps){
   return{state:st,reset,triggerGust,step,report,trimFor};
 }
 
-window.IHA_CORE={tables:{AF,AIR_MAT,MAT,FU,TT},defaults,withDefaults,calcForMaterials,calc:calcP,propulsion,propModel,servo,rf,RF_MSG,createFlightSim,
+/* ---------- Ortak kuyruk bumu yerleşimi (3 sekme de bunu kullanır) ----------
+   Kanat istasyonu (xLe, kord) bum Y konumunda hesaplanır; bum kanat profilinin İÇİNDEN başlar,
+   pervane diski ile en az 25 mm boşluk bırakır, kuyruk arka kenarı bum ucuna oturur. */
+function wingStation(P,yAbs){
+  const hb=Math.max(1,(+P.b||1650)/2),y=Math.abs(+yAbs||0),eta=Math.min(1,y/hb);
+  const cr=+P.cr||260,ct=(P.wt==='rect')?cr:(+P.ct||cr*0.55),xw=+P.xw||0;
+  const tanSw=Math.tan((+P.sw||0)*Math.PI/180);
+  let xLe=xw+tanSw*y,chord=cr+(ct-cr)*eta;
+  if(P.wt==='elip'){
+    chord=cr*Math.sqrt(Math.max(0.04,1-eta*eta*0.92));
+    xLe=xw+(cr-chord)*0.25+tanSw*y*0.4;
+  }else if(P.wt==='cranked'){
+    if(eta<0.45){chord=cr*(1-0.28*eta/0.45);xLe=xw+tanSw*1.45*y;}
+    else{const k=(eta-0.45)/0.55;xLe=xw+tanSw*1.45*(0.45*hb)+tanSw*0.65*(eta-0.45)*hb;chord=cr*0.72+(ct-cr*0.72)*k;}
+  }
+  return{xLe,xTe:xLe+chord,chord,eta};
+}
+function boomLayout(Pin){
+  const P=withDefaults(Pin),fus=P.fus||P.fu||'pusher';
+  const twin=fus==='twin',single=(fus==='pusher'||fus==='pod');
+  if(!twin&&!single)return{has:false,twin:false};
+  const L=+P.L||1050,hb=(+P.b||1650)/2;
+  const boomD=Math.max(8,+P.boomD||16),R=boomD/2;
+  const propR=Math.max(100,(+P.propD||254)/2);
+  const fwHalf=(+P.fw>0)?(+P.fw/2):68;
+  const minY=twin?Math.max(propR+R+25,fwHalf+R+30):0;
+  let y=0;
+  if(twin){
+    if(+P.boomY>0)y=+P.boomY;
+    else y=Math.max(minY,Math.min((+P.b||1650)*0.15,hb*0.55));
+  }
+  const st=wingStation(P,y);
+  const manX0=+P.boomX0>0,manX1=+P.boomX1>0;
+  const ch=Math.max(40,+P.ch||130);
+  const propX=L-38;
+  const x0=manX0?+P.boomX0:(st.xLe+st.chord*0.35);
+  let tailTE=manX1?+P.boomX1:(propX-25-22);
+  let tailX0=tailTE-ch;
+  if(tailX0<x0+20){tailX0=x0+20;tailTE=tailX0+ch;}
+  const x1=tailTE;
+  const warns=[];
+  if(twin&&y<minY-0.5)warns.push('Bum aralığı pervane/gövde için dar: en az '+Math.round(minY)+' mm gerekli');
+  if(x0<st.xLe||x0>st.xTe)warns.push('Bum başlangıcı kanat profili dışında');
+  if(x1-x0<150)warns.push('Bum çok kısa ('+Math.round(x1-x0)+' mm)');
+  return{has:true,twin,y,x0,x1,tailX0,tailTE,ch,boomD,propR,minY,station:st,warns,clash:twin&&y<propR+R+25-0.5};
+}
+
+window.IHA_CORE={wingStation,boomLayout,tables:{AF,AIR_MAT,MAT,FU,TT},defaults,withDefaults,calcForMaterials,calc:calcP,propulsion,propModel,servo,rf,RF_MSG,createFlightSim,
   balance,extras,ribDXF,downloadRibDXF,loadFoilDat,clearFoil,downloadText,state,update};
 })();

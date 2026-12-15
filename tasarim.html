@@ -889,10 +889,9 @@ function calcPropPosition(P_obj){
   }else if(fu==='conv'||fu==='cyl'){
     propX=-10;propY=0;propZ=0;
   }else if(fu==='twin'){
-    const minBoomY=propR+boomR+25;
-    const boomY=Math.max(minBoomY,(+P_obj.b||1650)*0.15);
+    const bl=window.parent.IHA_CORE.boomLayout(Object.assign({},P_obj,{fus:'twin'}));
     propX=(+P_obj.L||1050)-60+22;propY=0;propZ=0;
-    return{propX,propY,propZ,propR,boomY,minBoomY};
+    return{propX,propY,propZ,propR:bl.propR,boomY:bl.y,minBoomY:bl.minY};
   }else if(fu==='wing'||fu==='bwb'){
     propX=(+P_obj.L||1050)*0.86;propY=0;propZ=0;
   }
@@ -901,23 +900,20 @@ function calcPropPosition(P_obj){
 function drawBoom(ctx3dHelpers,P_obj,propR){
   const{addBox}=ctx3dHelpers;
   const fu=P_obj.fu||P_obj.fus||'pusher';
-  const boomD=Number.isFinite(+P_obj.boomD)&&+P_obj.boomD>0?+P_obj.boomD:Math.max(10,(+P_obj.sd||16)*0.65);
-  const boomR=boomD/2;
-  const boomX0=Number.isFinite(+P_obj.boomX0)&&+P_obj.boomX0>0?+P_obj.boomX0:((+P_obj.xw||210)+(+P_obj.cr||260)*0.28);
-  const boomX1=Number.isFinite(+P_obj.boomX1)&&+P_obj.boomX1>0?+P_obj.boomX1:((+P_obj.L||1050)-60);
-  const boomZ=0;
-  let boomY=0,minBoomY=0;
-  if(fu==='pusher'||fu==='pod'){
-    addBox(boomX0,boomX1,-boomR,boomR,-boomR,boomR,'#64748b','#94a3b8',0.95);
-  }else if(fu==='twin'){
-    minBoomY=propR+boomR+25;
-    boomY=Number.isFinite(+P_obj.boomY)&&+P_obj.boomY>0?+P_obj.boomY:Math.max(minBoomY,(+P_obj.b||1650)*0.15);
-    addBox(boomX0,boomX1,-boomY-boomR,-boomY+boomR,boomZ-boomR,boomZ+boomR,'#64748b','#94a3b8',0.95);
-    addBox(boomX0,boomX1,boomY-boomR,boomY+boomR,boomZ-boomR,boomZ+boomR,'#64748b','#94a3b8',0.95);
-    addBox(boomX0-4,boomX0+4,-boomY-boomR*1.3,-boomY+boomR*1.3,boomZ-boomR*1.3,boomZ+boomR*1.3,'#475569','#94a3b8',0.9);
-    addBox(boomX0-4,boomX0+4,boomY-boomR*1.3,boomY+boomR*1.3,boomZ-boomR*1.3,boomZ+boomR*1.3,'#475569','#94a3b8',0.9);
+  const bl=window.parent.IHA_CORE.boomLayout(Object.assign({},P_obj,{fus:fu}));
+  if(!bl.has)return{boomX0:0,boomX1:0,boomD:16,boomY:0,minBoomY:0,tailX0:0,tailTE:0};
+  const boomR=bl.boomD/2,zc=0;
+  if(!bl.twin){
+    addBox(bl.x0,bl.x1,-boomR,boomR,zc-boomR,zc+boomR,'#64748b','#94a3b8',0.95);
+  }else{
+    [-1,1].forEach(sg=>{
+      const yy=sg*bl.y;
+      addBox(bl.x0,bl.x1,yy-boomR,yy+boomR,zc-boomR,zc+boomR,'#64748b','#94a3b8',0.95);
+      addBox(bl.x0-4,bl.x0+4,yy-boomR*1.3,yy+boomR*1.3,zc-boomR*1.3,zc+boomR*1.3,'#475569','#94a3b8',0.9); // kanat tarafı kelepçe
+      addBox(bl.x1-26,bl.x1-2,yy-boomR*1.3,yy+boomR*1.3,zc-boomR*1.3,zc+boomR*1.3,'#475569','#94a3b8',0.9); // kuyruk tarafı kelepçe
+    });
   }
-  return{boomX0,boomX1,boomD,boomY,minBoomY};
+  return{boomX0:bl.x0,boomX1:bl.x1,boomD:bl.boomD,boomY:bl.y,minBoomY:bl.minY,tailX0:bl.tailX0,tailTE:bl.tailTE};
 }
 
 function render3D(){
@@ -1191,7 +1187,7 @@ function render3D(){
     const bv=Number.isFinite(+P.bv)&&+P.bv>0?+P.bv:Math.max(110,Math.sqrt(1.8*c.Sv)*1000);
     const hBasePct=Number.isFinite(+P.htailBase)?+P.htailBase:-35;
     const hasBoom=(fu==='pusher'||fu==='twin'||fu==='pod');
-    const tx0=hasBoom?Math.max(boomRes.boomX0+20,Math.min(boomRes.boomX1-Math.min(ch*0.75,90),propPos.propX-25-ch)):Math.min(c.xt,L-ch*0.8); // kuyruk arka kenarı pervane düzleminin en az 25 mm önünde (pervane kuyruğa/buma girmesin)
+    const tx0=hasBoom?Math.max(boomRes.boomX0+20,boomRes.boomX1-ch):Math.min(c.xt,L-ch*0.8); // kuyruk arka kenarı bum ucuna oturur // kuyruk arka kenarı pervane düzleminin en az 25 mm önünde (pervane kuyruğa/buma girmesin)
     const tl=P.tail;
 
     if(hasBoom && tx0+ch*0.4 > boomRes.boomX1){
@@ -1554,13 +1550,14 @@ function draw2D(){
   const pod=(x0,len,wid)=>`M${X(x0)},${Y(0)} C${X(x0+len*.1)},${Y(-wid/2)} ${X(x0+len*.35)},${Y(-wid/2)} ${X(x0+len*.65)},${Y(-wid*.42)} L${X(x0+len)},${Y(-wid*.14)} L${X(x0+len)},${Y(wid*.14)} L${X(x0+len*.65)},${Y(wid*.42)} C${X(x0+len*.35)},${Y(wid/2)} ${X(x0+len*.1)},${Y(wid/2)} ${X(x0)},${Y(0)}Z`;
 
   if(fu==='twin'){
-    const by=b*0.15;
-    s+=`<rect x="${X(P.xw+P.cr*.25)}" y="${Y(-by)-3.5}" width="${Math.max(10,(L-P.xw-P.cr*.25)*sc)}" height="7" rx="2" ${st}/>`;
-    s+=`<rect x="${X(P.xw+P.cr*.25)}" y="${Y(by)-3.5}" width="${Math.max(10,(L-P.xw-P.cr*.25)*sc)}" height="7" rx="2" ${st}/>`;
+    const bl=window.parent.IHA_CORE.boomLayout(P),by=bl.y;
+    [-by,by].forEach(yy=>{s+=`<rect x="${X(bl.x0)}" y="${Y(yy)-3.5}" width="${Math.max(10,(bl.x1-bl.x0)*sc)}" height="7" rx="2" ${st}/>`;});
+    s+=`<rect x="${X(bl.tailX0)}" y="${Y(-by)}" width="${Math.max(6,bl.ch*sc)}" height="${2*by*sc}" fill="var(--ac)" opacity=".18" stroke="var(--ink)" stroke-dasharray="3 2"/>`;
     s+=`<path d="${pod(0,L*0.46,145)}" ${st}/>`;
     s+=`<line x1="${X(L*0.47)}" y1="${Y(-85)}" x2="${X(L*0.47)}" y2="${Y(85)}" stroke="var(--wn)" stroke-width="3"/>`;
   }else if(fu==='pusher'){
-    s+=`<rect x="${X(L*0.44)}" y="${Y(0)-4}" width="${Math.max(10,(L*0.56)*sc)}" height="8" rx="2" ${st}/>`;
+    {const bl=window.parent.IHA_CORE.boomLayout(P),bx0=Math.min(bl.x0,L*0.44);
+    s+=`<rect x="${X(bx0)}" y="${Y(0)-4}" width="${Math.max(10,(bl.x1-bx0)*sc)}" height="8" rx="2" ${st}/>`;}
     s+=`<path d="${pod(0,L*0.48,130)}" ${st}/>`;
     s+=`<line x1="${X(L*0.49)}" y1="${Y(-85)}" x2="${X(L*0.49)}" y2="${Y(85)}" stroke="var(--wn)" stroke-width="3"/>`;
   }else if(fu==='bwb'){
@@ -1645,7 +1642,8 @@ function draw2D(){
 
   if(fu==='pusher'||fu==='twin'){
     s+=`<path d="M${X(0)},${sy+6} Q${X(L*.12)},${sy-18} ${X(L*.46)},${sy-14} L${X(L*.46)},${sy+16} Q${X(L*.12)},${sy+20} ${X(0)},${sy+6}Z" ${st}/>`;
-    s+=`<rect x="${X(L*.46)}" y="${sy-3}" width="${(L*.54)*sc}" height="6" ${st}/>`;
+    {const bl=window.parent.IHA_CORE.boomLayout(P),bx0=bl.has?Math.min(bl.x0,L*.46):L*.46,bx1=bl.has?bl.x1:L;
+    s+=`<rect x="${X(bx0)}" y="${sy-3}" width="${(bx1-bx0)*sc}" height="6" ${st}/>`;}
     s+=`<line x1="${X(L*.48)}" y1="${sy-28}" x2="${X(L*.48)}" y2="${sy+24}" stroke="var(--wn)" stroke-width="3"/>`;
   }else if(fu==='bwb'||fu==='wing'){
     s+=`<path d="M${X(0)},${sy+4} Q${X(L*.35)},${sy-16} ${X(L*.85)},${sy+2} Q${X(L*.35)},${sy+12} ${X(0)},${sy+4}Z" ${st}/>`;

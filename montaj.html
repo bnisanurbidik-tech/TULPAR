@@ -846,7 +846,7 @@ function analyzeGeometry() {
   const sweepTan = Math.tan(sweepDeg * Math.PI / 180);
 
   const podLen = (STATE.fus === 'tractor' || STATE.fus === 'cyl') ? STATE.L : Math.max(Math.round(STATE.L * 0.50), Math.round(STATE.mx - 15));
-  const tailX = STATE.L - STATE.ch;
+  let tailX = STATE.L - STATE.ch;
 
   if (STATE.xw < 40) errors.push(`Kanat hücum kenarı (${STATE.xw} mm) burun kamerasıyla çakışıyor.`);
   if (STATE.xw + cr > podLen + 20 && STATE.fus !== 'tractor' && STATE.fus !== 'cyl') {
@@ -854,17 +854,21 @@ function analyzeGeometry() {
   }
 
   let boomY = 0, boomStartX = 0, boomEndX = tailX + STATE.ch * 0.45;
+  const bl = window.parent.IHA_CORE.boomLayout({
+    fus: STATE.fus === 'twin' ? 'twin' : (STATE.fus === 'pusher' ? 'pusher' : 'none'),
+    wt: STATE.wing === 'rect' ? 'rect' : 'trap', b: STATE.b, cr, ct, sw: sweepDeg, xw: STATE.xw, L: STATE.L,
+    ch: STATE.ch, boomD: STATE.boomD, propD: STATE.propD, fw: STATE.fw,
+    boomX0: STATE.boomX0, boomX1: STATE.boomX1, boomY: STATE.boomY
+  });
+  if (bl.has) {
+    boomY = bl.y; boomStartX = bl.x0; boomEndX = bl.x1; tailX = bl.tailX0;
+    bl.warns.forEach(w => warnings.push(w));
+  }
   if (STATE.fus === 'twin') {
-    boomY = Number.isFinite(+STATE.boomY) && +STATE.boomY > 0 ? +STATE.boomY : Math.max(STATE.fw * 0.85, (STATE.propD / 2) + (STATE.boomD / 2) + 16, hb * 0.24);
-    boomStartX = Number.isFinite(+STATE.boomX0) && +STATE.boomX0 > 0 ? +STATE.boomX0 : (STATE.xw + cr * 0.28);
-    if (Number.isFinite(+STATE.boomX1) && +STATE.boomX1 > 0) boomEndX = +STATE.boomX1;
     if (boomY * 2 > STATE.b * 0.72) errors.push(`Çift kuyruk bum aralığı (${Math.round(boomY * 2)} mm) kanat açıklığına göre çok geniş!`);
     const propClearance = boomY - (STATE.propD / 2) - (STATE.boomD / 2);
     if (propClearance < 12) errors.push(`Pervane ucu kuyruk bumuna çok yakın (${propClearance.toFixed(1)} mm < 12 mm)!`);
   } else if (STATE.fus === 'pusher') {
-    boomY = 0;
-    boomStartX = Number.isFinite(+STATE.boomX0) && +STATE.boomX0 > 0 ? +STATE.boomX0 : (podLen - 30);
-    if (Number.isFinite(+STATE.boomX1) && +STATE.boomX1 > 0) boomEndX = +STATE.boomX1;
     warnings.push(`Tek bumlu iticide pervane çarpmasını önlemek için motor ekseni kuyruk bumundan +${Math.round(STATE.propD / 2 + 25)} mm yukarı yükseltildi.`);
   } else {
     boomY = 0;
@@ -1342,8 +1346,8 @@ function rebuildScene3D() {
 
     addCarbonClamp(geo.boomStartX + 14, 0, bz + expZ, 28, STATE.boomD + 12, STATE.boomD + 12, 'x');
     if (!boltsHidden()) addBoltAssembly(geo.boomStartX + 14, 0, bz + expZ, 'y', STATE.boomD + 24, 4);
-    addCarbonClamp(geo.tailX + 18, 0, bz + expZ, 26, STATE.boomD + 10, STATE.boomD + 10, 'x');
-    if (!boltsHidden()) addBoltAssembly(geo.tailX + 18, 0, bz + expZ, 'y', STATE.boomD + 22, 4);
+    addCarbonClamp(geo.boomEndX - 20, 0, bz + expZ, 26, STATE.boomD + 10, STATE.boomD + 10, 'x');
+    if (!boltsHidden()) addBoltAssembly(geo.boomEndX - 20, 0, bz + expZ, 'y', STATE.boomD + 22, 4);
   });
 
   const tailX = geo.tailX + exp * 0.4;
