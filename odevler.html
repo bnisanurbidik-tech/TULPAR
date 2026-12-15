@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haftalık Ödevler</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--pn:#0d1b2f;--ln:#2b3d59;--tx:#e8eef8;--mu:#9eb0c8;--ac:#38bdf8;--ok:#34d399;--cd:#050b14}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,Arial,sans-serif;overflow:auto}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:20px;margin:0 0 4px}
+.meta{color:var(--mu);font-size:13px;margin:0 0 12px}
+.bar{height:8px;background:#15243a;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{flex:1 1 200px;text-align:left;background:#15243a;border:1px solid #3a506f;color:var(--tx);border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit}
+.tabs button small{display:block;color:var(--mu);font-size:12px}
+.tabs button.on{background:#1769aa;border-color:var(--ac)}
+h2{font-size:17px;margin:22px 0 8px}
+.lead{color:var(--mu);margin:0 0 6px}
+.step{background:var(--pn);border:1px solid var(--ln);border-radius:10px;margin:0 0 10px;padding:12px 14px}
+.step.done{border-color:#1f6f55}
+.hd{display:flex;gap:10px;align-items:flex-start}
+.hd input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok);flex:none}
+.hd b{font-size:15px}
+.step p{margin:6px 0 0 30px;color:#cbd8ea;max-width:72ch}
+.cw{margin:10px 0 0 30px;position:relative}
+pre{margin:0;background:var(--cd);border:1px solid #1d2d43;border-radius:8px;padding:12px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace;color:#d6e4f7}
+.cp{position:absolute;right:6px;top:6px;background:#15243a;color:var(--tx);border:1px solid #3a506f;border-radius:6px;padding:3px 9px;font:12px system-ui;cursor:pointer}
+.out{margin:6px 0 0 30px;font:12px ui-monospace,Consolas,monospace;color:var(--mu);white-space:pre-wrap}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.box ul{margin:6px 0 0;padding-left:20px}
+.box label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.box input{accent-color:var(--ok);margin-top:4px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media(max-width:560px){.step p,.cw,.out{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="bas"></h1>
+  <p class="meta" id="meta"></p>
+  <div class="bar" aria-hidden="true"><i id="gen"></i></div>
+  <p class="meta" id="genyazi"></p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="icerik"></div>
+  <div id="teslim"></div>
+</div>
+
+<script>
+/* ============================================================
+   HAFTALIK İÇERİK — her hafta sadece bu bloğu değiştir.
+   id değişirse ilerleme (tikler) sıfırdan başlar.
+   Kod örnekleri String.raw`...` içinde, metinler `...` içinde.
+   ============================================================ */
+const HAFTA = {
+id: "h1",
+baslik: "Hafta 1 — Python, MAVLink ve telemetri takibi",
+sure: "Tahmini süre: 10–14 saat",
+araclar: ["Python","VS Code","pymavlink","ArduPilot SITL","Mission Planner","GitHub"],
+teslimat: [
+ "Çalışan Python veri işleme programı",
+ "MAVLink üzerinden telemetri okuyabilen kod",
+ "Terminal tabanlı mini İHA takip ekranı",
+ "Kodların GitHub reposuna yüklenmesi"
+],
+github: String.raw`# Önerilen klasör: hafta1/veri_isleme.py, mavlink_oku.py, takip_ekrani.py, README.md
+git init
+git add .
+git commit -m "Hafta 1: veri isleme, MAVLink, takip ekrani"
+git branch -M main
+git remote add origin https://github.com/KULLANICI/iha-yazilim.git
+git push -u origin main`,
+gorevler: [
+{
+ id: "g1", ad: "Python ile veri işleme", saat: "3–4 saat",
+ ozet: `İHA'dan gelen her veri sonunda bir Python veri yapısına düşer. Önce bu yapıları, sonra onları dosyaya yazmayı öğreniyoruz.`,
+ ogren: [
+ { b: "List, dictionary, tuple", a: `Liste [] sıralıdır ve değişir (irtifa ölçümleri). Tuple () değişmez (sabit koordinat). Dictionary {} anahtar–değer tutar (bir telemetri paketi).`,
+   k: String.raw`irtifalar = [100.2, 101.5, 99.8]        # list
+irtifalar.append(102.1)
+ev = (38.4237, 27.1428)                  # tuple: enlem, boylam
+paket = {"irtifa": 100.2, "hiz": 18.5}   # dict
+paket["batarya"] = 87
+print(paket["irtifa"], ev[0], len(irtifalar))`, o: "100.2 38.4237 4" },
+ { b: "Fonksiyon yazma", a: `Tekrar eden işi bir kez yazıp çağırırsın. def ile tanımlanır, return ile sonuç döner.`,
+   k: String.raw`def ortalama(liste):
+    return sum(liste) / len(liste)
+
+print(ortalama(irtifalar))`, o: "100.9" },
+ { b: "Dosya okuma ve yazma", a: `with bloğu dosyayı iş bitince kendiliğinden kapatır. "w" yazar (üzerine), "a" ekler, "r" okur. Türkçe karakter için encoding="utf-8" yaz.`,
+   k: String.raw`with open("not.txt", "w", encoding="utf-8") as f:
+    f.write("irtifa=100\n")
+
+with open("not.txt", "r", encoding="utf-8") as f:
+    for satir in f:
+        print(satir.strip())`, o: "irtifa=100" },
+ { b: "JSON formatı", a: `JSON, veriyi metin olarak saklama/gönderme biçimidir ve dictionary'ye çok benzer. dump/load dosya ile, dumps/loads metin ile çalışır. Telemetri API'lerinin çoğu JSON konuşur.`,
+   k: String.raw`import json
+with open("paket.json", "w") as f:
+    json.dump(paket, f, indent=2)
+
+with open("paket.json") as f:
+    veri = json.load(f)
+print(veri["hiz"])`, o: "18.5" },
+ { b: "Veriyi işleyip düzenli yazdırma", a: `f-string içinde :<10 sola, :>8 sağa hizalar; böylece sütunlar alt alta durur.`,
+   k: String.raw`for ad, deger in paket.items():
+    print(f"{ad:<10}: {deger:>8}")`, o: "irtifa    :    100.2\nhiz       :     18.5\nbatarya   :       87" }
+ ],
+ uygula: [
+ { b: "Örnek telemetri verisi üret", a: `GPS, irtifa, hız ve bataryayı bir dictionary'de topla. Gerçek veri gelene kadar random ile sahte veri üretmek test için standarttır. Koordinatlar İzmir civarı.`,
+   k: String.raw`import csv, random, time
+
+def telemetri_uret():
+    return {
+        "zaman": time.strftime("%H:%M:%S"),
+        "enlem": round(38.4237 + random.uniform(-0.001, 0.001), 6),
+        "boylam": round(27.1428 + random.uniform(-0.001, 0.001), 6),
+        "irtifa_m": round(random.uniform(80, 120), 1),
+        "hiz_ms": round(random.uniform(15, 25), 1),
+        "batarya_yuzde": random.randint(40, 100),
+    }` },
+ { b: "Ekrana düzenli yazdır", a: `Her alan kendi satırında, birimiyle birlikte yazılsın.`,
+   k: String.raw`def yazdir(p):
+    print(f"[{p['zaman']}] "
+          f"Konum {p['enlem']:.6f}, {p['boylam']:.6f} | "
+          f"İrtifa {p['irtifa_m']:>5.1f} m | "
+          f"Hız {p['hiz_ms']:>4.1f} m/s | "
+          f"Batarya %{p['batarya_yuzde']}")`,
+   o: "[14:02:11] Konum 38.423912, 27.142377 | İrtifa  97.4 m | Hız 18.2 m/s | Batarya %76" },
+ { b: "CSV dosyasına kaydet", a: `DictWriter, dictionary anahtarlarını otomatik başlık satırı yapar. newline="" Windows'ta boş satır çıkmasını önler. Çıkan dosyayı Excel'de aç ve kontrol et.`,
+   k: String.raw`def csv_kaydet(kayitlar, dosya="telemetri.csv"):
+    with open(dosya, "w", newline="", encoding="utf-8") as f:
+        yazici = csv.DictWriter(f, fieldnames=kayitlar[0].keys())
+        yazici.writeheader()
+        yazici.writerows(kayitlar)
+
+kayitlar = []
+for _ in range(10):
+    p = telemetri_uret()
+    kayitlar.append(p)
+    yazdir(p)
+    time.sleep(1)
+csv_kaydet(kayitlar)
+print("telemetri.csv kaydedildi")` }
+ ]
+},
+{
+ id: "g2", ad: "MAVLink ile tanışma", saat: "4–5 saat",
+ ozet: `MAVLink, uçuş kontrolcüsü (Pixhawk/SITL) ile bilgisayarın konuştuğu dildir. Bu görevde o dilin üç temel cümlesini okumayı öğreniyoruz.`,
+ ogren: [
+ { b: "MAVLink nedir?", a: `Hafif, mesaj tabanlı bir haberleşme protokolüdür. Her mesajın bir adı, numarası ve alanları vardır (ör. ATTITUDE: roll, pitch, yaw). Seri/telemetri radyosu, UDP veya TCP üzerinden taşınır. Mission Planner ve pymavlink aynı protokolü konuşur; sen koddan yer istasyonu gibi davranırsın.`,
+   o: "Araç → [HEARTBEAT, ATTITUDE, GPS_RAW_INT ...] → Senin Python kodun" },
+ { b: "HEARTBEAT mesajı", a: `Araç saniyede 1 kez "buradayım" der. İçinde araç tipi, otopilot türü ve uçuş modu (custom_mode) vardır. Bağlantı kopmasını da bununla anlarsın: birkaç saniye gelmezse link gitmiştir. Yer istasyonu da heartbeat yollar; araçtan geleni type alanıyla ayırırsın (GCS tipi = 6).`,
+   k: String.raw`msg = master.recv_match(type="HEARTBEAT", blocking=True)
+print(msg.type, msg.autopilot, msg.custom_mode, msg.system_status)` },
+ { b: "ATTITUDE mesajı", a: `Uçağın duruşu: roll (yatış), pitch (yunuslama), yaw (yönelme). Değerler radyandır; dereceye çevirmek için math.degrees kullan.`,
+   k: String.raw`import math
+msg = master.recv_match(type="ATTITUDE", blocking=True)
+print(f"roll={math.degrees(msg.roll):.1f}°  pitch={math.degrees(msg.pitch):.1f}°")`,
+   o: "roll=9.7°  pitch=-2.3°   (roll 0.17 rad → 0.17 × 57.2958 ≈ 9.7°)" },
+ { b: "GPS_RAW_INT mesajı", a: `Ham GPS verisi. Enlem/boylam 10⁷ ile çarpılmış tam sayıdır (degE7), yükseklik milimetredir. fix_type 3 ise 3B konum alınmıştır; satellites_visible görünen uydu sayısıdır.`,
+   k: String.raw`msg = master.recv_match(type="GPS_RAW_INT", blocking=True)
+enlem = msg.lat / 1e7        # 384237000 -> 38.4237
+boylam = msg.lon / 1e7
+yukseklik = msg.alt / 1000   # mm -> m
+print(enlem, boylam, yukseklik, msg.fix_type, msg.satellites_visible)` },
+ { b: "Telemetri nasıl aktarılır?", a: `Otopilot mesajları sabit hızlarla kendiliğinden yayınlar (stream). Gerçek uçuşta bu veri telemetri radyosundan (genelde 57600 baud seri), SITL'de ise UDP 14550 portundan gelir. Sen sadece dinlersin ve recv_match ile istediğin türü süzersin.` }
+ ],
+ uygula: [
+ { b: "Kurulum", a: `Sanal ortam açıp pymavlink'i kur. SITL için ArduPilot deposu gerekir; Windows'ta WSL2 (Ubuntu) önerilir. Mission Planner'ı da bağlayacaksan aynı porta iki program dinleyemeyeceği için SITL'e ikinci bir çıkış ekle ve kodda 14551'i dinle.`,
+   k: String.raw`python -m venv venv
+venv\Scripts\activate          # Linux/WSL: source venv/bin/activate
+pip install pymavlink
+
+# SITL (ArduPilot klasöründe, ArduPlane için):
+sim_vehicle.py -v ArduPlane --console --map --out=127.0.0.1:14551` },
+ { b: "Bağlan ve mesajları oku", a: `Önce heartbeat bekle (bağlantı kanıtı), sonra mesajları döngüde oku. timeout vermezsen veri kesilince program sonsuza kadar donar.`,
+   k: String.raw`from pymavlink import mavutil
+
+master = mavutil.mavlink_connection("udp:127.0.0.1:14551")
+master.wait_heartbeat(timeout=15)
+print("Bağlandı, sistem:", master.target_system)
+
+while True:
+    msg = master.recv_match(type=["HEARTBEAT", "ATTITUDE", "GPS_RAW_INT"],
+                            blocking=True, timeout=5)
+    if msg is None:
+        print("5 sn veri gelmedi")
+        break
+    print(msg.get_type(), msg.to_dict())` },
+ { b: "Mesaj türlerini say ve göster", a: `Hangi mesajlar ne sıklıkla geliyor? Counter ile say; bu, ilerde hangi veriye güvenebileceğini gösterir.`,
+   k: String.raw`from collections import Counter
+sayac = Counter()
+for _ in range(200):
+    msg = master.recv_match(blocking=True, timeout=5)
+    if msg is None:
+        break
+    sayac[msg.get_type()] += 1
+for tur, adet in sayac.most_common(10):
+    print(f"{tur:<22}{adet}")` },
+ { b: "Bağlantı kesilince davranışı test et", a: `Program çalışırken SITL penceresini kapat. Kod çökmemeli, "bağlantı koptu" demeli. Gerçek yarışmada kopma durumunu bilmek kritiktir.`,
+   k: String.raw`import time
+SON_SURE = 5
+son = time.time()
+while True:
+    msg = master.recv_match(blocking=True, timeout=1)
+    if msg:
+        son = time.time()
+    elif time.time() - son > SON_SURE:
+        print("BAĞLANTI KOPTU")
+        break`,
+   o: "Not: SITL'i yeniden başlatınca bağlantıyı tekrar kuran bir döngü eklemek güzel bir ek puan." }
+ ]
+},
+{
+ id: "g3", ad: "Telemetri takip ekranı", saat: "3–5 saat",
+ ozet: `Önceki iki görevin birleşimi: MAVLink'ten gelen veriyi, terminalde sürekli yenilenen küçük bir panele dönüştür.`,
+ ogren: [
+ { b: "Terminalde ekran yenileme", a: `"\\033[H\\033[J" kodu imleci başa alıp ekranı siler. Her turda temizleyip baştan yazarsan canlı panel gibi görünür. time.sleep ile yenileme aralığını belirlersin.`,
+   k: String.raw`import time
+for i in range(3):
+    print("\033[H\033[J", end="")
+    print("Sayaç:", i)
+    time.sleep(1)` },
+ { b: "Hangi veri hangi mesajda?", a: `Uçuş modu → HEARTBEAT (mavutil.mode_string_v10). Konum ve göreli irtifa → GLOBAL_POSITION_INT (lat/lon ÷ 1e7, relative_alt ÷ 1000). Batarya yüzdesi → SYS_STATUS.battery_remaining (-1 ise bilinmiyor).` }
+ ],
+ uygula: [
+ { b: "Takip ekranını yaz", a: `İç döngü kuyrukta bekleyen tüm mesajları işler (blocking=False), dış döngü ekranı yeniler. Son veriden 5 sn geçtiyse panel "BAĞLANTI YOK" gösterir.`,
+   k: String.raw`import time
+from pymavlink import mavutil
+
+master = mavutil.mavlink_connection("udp:127.0.0.1:14551")
+master.wait_heartbeat(timeout=15)
+
+d = {"mod": "-", "enlem": 0.0, "boylam": 0.0, "irtifa": 0.0, "batarya": -1}
+son_veri = time.time()
+YENILE = 0.5   # saniye
+
+def goster(d, bagli):
+    print("\033[H\033[J", end="")
+    print("=== MİNİ İHA TAKİP ===", "BAĞLI" if bagli else "BAĞLANTI YOK")
+    print(f"Mod      : {d['mod']}")
+    print(f"Konum    : {d['enlem']:.6f}, {d['boylam']:.6f}")
+    print(f"İrtifa   : {d['irtifa']:.1f} m")
+    bat = f"%{d['batarya']}" if d["batarya"] >= 0 else "bilinmiyor"
+    print(f"Batarya  : {bat}")
+
+try:
+    while True:
+        while True:
+            msg = master.recv_match(blocking=False)
+            if msg is None:
+                break
+            son_veri = time.time()
+            t = msg.get_type()
+            if t == "HEARTBEAT" and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
+                d["mod"] = mavutil.mode_string_v10(msg)
+            elif t == "GLOBAL_POSITION_INT":
+                d["enlem"] = msg.lat / 1e7
+                d["boylam"] = msg.lon / 1e7
+                d["irtifa"] = msg.relative_alt / 1000
+            elif t == "SYS_STATUS":
+                d["batarya"] = msg.battery_remaining
+        goster(d, time.time() - son_veri < 5)
+        time.sleep(YENILE)
+except KeyboardInterrupt:
+    print("\nÇıkıldı")`,
+   o: "=== MİNİ İHA TAKİP === BAĞLI\nMod      : FBWA\nKonum    : 38.423700, 27.142800\nİrtifa   : 42.3 m\nBatarya  : %96" },
+ { b: "SITL ile test et", a: `SITL konsolunda "mode FBWA", "mode AUTO", "arm throttle" gibi komutlar ver; panelde mod ve irtifanın değiştiğini izle. Sonra SITL'i kapatıp "BAĞLANTI YOK" yazısını gör.` },
+ { b: "Kendin genişlet (isteğe bağlı)", a: `Hız (VFR_HUD.groundspeed), uydu sayısı (GPS_RAW_INT) ve roll/pitch ekle; ekran görüntüsünü README'ye koy.` }
+ ]
+}
+]
+};
+
+/* ============================ PANEL KODU ============================ */
+const $ = id => document.getElementById(id);
+const KEY = "odev:" + HAFTA.id;
+let kayit = {}, aktif = 0;
+try { kayit = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const sakla = () => { try { localStorage.setItem(KEY, JSON.stringify(kayit)); } catch (e) {} };
+
+function adimlar(g, tur) { return (g[tur] || []).map((s, i) => ({ s, id: g.id + tur + i })); }
+function hepsi() { return HAFTA.gorevler.flatMap(g => [...adimlar(g, "ogren"), ...adimlar(g, "uygula")]).concat(HAFTA.teslimat.map((t, i) => ({ id: "t" + i }))); }
+
+function ilerleme() {
+  const h = hepsi(), n = h.filter(x => kayit[x.id]).length;
+  $("gen").style.width = (100 * n / h.length) + "%";
+  $("genyazi").textContent = `Genel ilerleme: ${n} / ${h.length} madde`;
+  document.querySelectorAll("#tabs button").forEach((b, i) => {
+    const g = HAFTA.gorevler[i], l = [...adimlar(g, "ogren"), ...adimlar(g, "uygula")];
+    b.querySelector("small").textContent = `${g.saat} · ${l.filter(x => kayit[x.id]).length}/${l.length} adım`;
+  });
+}
+
+function ekle(ust, tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; ust.appendChild(e); return e; }
+
+function adimCiz(ust, x) {
+  const s = x.s, kutu = ekle(ust, "div", "step" + (kayit[x.id] ? " done" : ""));
+  const hd = ekle(kutu, "label", "hd"), cb = ekle(hd, "input"); cb.type = "checkbox"; cb.checked = !!kayit[x.id];
+  ekle(hd, "b", null, s.b);
+  cb.onchange = () => { kayit[x.id] = cb.checked; kutu.classList.toggle("done", cb.checked); sakla(); ilerleme(); };
+  if (s.a) ekle(kutu, "p", null, s.a);
+  if (s.k) {
+    const w = ekle(kutu, "div", "cw"); ekle(ekle(w, "pre"), "code", null, s.k);
+    const c = ekle(w, "button", "cp", "Kopyala"); c.type = "button";
+    c.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(s.k) : Promise.reject()).then(() => c.textContent = "Kopyalandı", () => c.textContent = "Kopyalanamadı"); setTimeout(() => c.textContent = "Kopyala", 1500); };
+  }
+  if (s.o) ekle(kutu, "div", "out", (s.k ? "Çıktı: " : "") + s.o);
+}
+
+function gorevCiz() {
+  const g = HAFTA.gorevler[aktif], k = $("icerik"); k.textContent = "";
+  ekle(k, "p", "lead", g.ozet);
+  ekle(k, "h2", null, "Öğren");
+  adimlar(g, "ogren").forEach(x => adimCiz(k, x));
+  ekle(k, "h2", null, "Uygulama ödevi");
+  adimlar(g, "uygula").forEach(x => adimCiz(k, x));
+}
+
+function teslimCiz() {
+  const t = $("teslim"); t.textContent = "";
+  ekle(t, "h2", null, "Hafta sonu teslimatı");
+  const b = ekle(t, "div", "box");
+  HAFTA.teslimat.forEach((m, i) => {
+    const l = ekle(b, "label"), c = ekle(l, "input"); c.type = "checkbox"; c.checked = !!kayit["t" + i];
+    ekle(l, "span", null, m); c.onchange = () => { kayit["t" + i] = c.checked; sakla(); ilerleme(); };
+  });
+  ekle(t, "h2", null, "GitHub'a yükleme");
+  adimCiz(t, { id: "gh", s: { b: "Repoyu oluştur ve gönder", a: "github.com'da boş bir repo aç, KULLANICI kısmını kendi adınla değiştir.", k: HAFTA.github } });
+  ekle(t, "h2", null, "Kullanılacak araçlar");
+  ekle(ekle(t, "div", "box"), "p", "lead", HAFTA.araclar.join(" · "));
+}
+
+$("bas").textContent = HAFTA.baslik;
+$("meta").textContent = HAFTA.sure;
+HAFTA.gorevler.forEach((g, i) => {
+  const b = ekle($("tabs"), "button", i === 0 ? "on" : "", null); b.type = "button"; b.setAttribute("role", "tab");
+  ekle(b, "span", null, `${i + 1}. ${g.ad}`); ekle(b, "small", null, "");
+  b.onclick = () => { aktif = i; document.querySelectorAll("#tabs button").forEach((x, j) => x.classList.toggle("on", j === i)); gorevCiz(); };
+});
+gorevCiz(); teslimCiz(); ilerleme();
+</script>
+</body>
+</html>
